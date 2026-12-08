@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Print Cost Calculator - Tunisia</title>
+    <style>
+        /* Premium Design System */
+        :root {
+            --bg: #09090b;
+            --surface: #18181b;
+            --surface-hover: #27272a;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --primary-glow: rgba(59, 130, 246, 0.2);
+            --text: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --border: #27272a;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --radius: 12px;
+            --shadow: 0 10px 15px -3px rgba(0,0,0,0.5), 0 4px 6px -2px rgba(0,0,0,0.3);
+            --font: 'Inter', system-ui, sans-serif;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [dir="rtl"] {
+            font-family: 'Tajawal', 'Inter', system-ui, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding: 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 1024px) {
+            .app-container { grid-template-columns: 320px 1fr 380px; }
+        }
+
+        /* Cards & Glassmorphism */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .module-card {
+            margin-bottom: 16px;
+            background: linear-gradient(145deg, var(--surface) 0%, rgba(24,24,27,0.8) 100%);
+            backdrop-filter: blur(10px);
+        }
+        .module-card.disabled { opacity: 0.5; filter: grayscale(50%); }
+
+        /* Typography */
+        h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.025em; }
+        .text-primary { color: var(--primary); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-muted { color: var(--text-muted); }
+        .text-sm { font-size: 0.875rem; }
+        .text-lg { font-size: 1.125rem; }
+        .text-2xl { font-size: 1.5rem; }
+        .text-3xl { font-size: 2rem; font-weight: 700; }
+        .font-bold { font-weight: bold; }
+
+        /* Forms */
+        label {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        input, select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-family: inherit;
+            margin-top: 6px;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        /* Buttons */
+        button {
+            background: var(--surface-hover);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:hover { background: var(--border); }
+        
+        button.primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        button.primary:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        button.danger { color: var(--danger); border-color: transparent; background: transparent; }
+        button.danger:hover { background: rgba(239, 68, 68, 0.1); border-color: var(--danger); }
+
+        /* Utilities */
+        .flex { display: flex; gap: 12px; align-items: center; }
+        .flex-col { display: flex; flex-direction: column; gap: 16px; }
+        .justify-between { justify-content: space-between; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .mt-2 { margin-top: 8px; } .mt-4 { margin-top: 16px; }
+        .w-full { width: 100%; }
+        
+        /* Drag handle */
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-muted);
+            padding: 4px;
+            font-size: 1.2rem;
+            user-select: none;
+        }
+        .drag-handle:active { cursor: grabbing; }
+
+        /* Custom Switch */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; margin-bottom: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border); transition: .3s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Tooltip */
+        .tooltip { position: relative; display: inline-block; cursor: help; border-bottom: 1px dashed var(--text-muted); }
+        .tooltip .tooltiptext {
+            visibility: hidden; width: 220px; background-color: var(--bg); color: var(--text);
+            text-align: center; border-radius: 8px; padding: 8px; position: absolute;
+            z-index: 10; bottom: 125%; left: 50%; margin-left: -110px; opacity: 0;
+            transition: opacity 0.3s; border: 1px solid var(--border); box-shadow: var(--shadow);
+            font-size: 0.75rem; font-weight: normal;
+        }
+        .tooltip:hover .tooltiptext { visibility: visible; opacity: 1; }
+
+        /* Breakdown List */
+        .breakdown-item {
+            display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .breakdown-item:last-child { border-bottom: none; }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+
+        /* Chart Canvas */
+        #costChart { width: 100%; max-width: 250px; height: 250px; margin: 0 auto; display: block; filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); }
+
+        /* Owner indicator */
+        .owner-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;
+        }
+        .owner-badge svg { color: var(--primary); }
+        .owner-badge strong { color: var(--text); font-weight: 600; }
+        .site-footer {
+            text-align: center; padding: 8px 24px 32px;
+            font-size: 0.85rem; color: var(--text-muted);
+        }
+        .site-footer strong { color: var(--text); }
+
+        /* Print Media Query */
+        @media print {
+            .site-footer { color: black; }
+            body { background: white; color: black; }
+            .no-print { display: none !important; }
+            .card { border: none; box-shadow: none; padding: 0; margin: 0; background: transparent; }
+            .app-container { display: block; max-width: 100%; padding: 0; }
+            .text-primary, .text-success, .text-muted { color: black !important; }
+            #costChart { max-width: 300px; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- HEADER -->
+    <header class="card no-print col-span-full flex justify-between" style="grid-column: 1 / -1;">
+        <div class="flex">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            <div>
+                <h1 class="text-2xl" data-i18n="app_title">3D Print Cost</h1>
+                <div class="owner-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span><span data-i18n="owner_by">By</span> <strong>Ahmed Yassine Mehrez</strong></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex">
+            <select id="langSelect" onchange="changeLang(this.value)" style="width: auto; margin-top: 0;">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+            </select>
+            <button onclick="exportSettings()" data-i18n="export">Export Data</button>
+            <label style="margin:0;"><button onclick="document.getElementById('importFile').click()" data-i18n="import">Import</button></label>
+            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importSettings(event)">
+            <button onclick="resetDefaults()" class="danger" data-i18n="reset">Reset</button>
+        </div>
+    </header>
+
+    <!-- LEFT PANEL: SETTINGS -->
+    <aside class="flex-col no-print">
+        <div class="card">
+            <h2 data-i18n="settings" class="mb-4">Global Settings</h2>
+            <label><span data-i18n="currency">Currency</span>
+                <select onchange="updateSetting('currency', this.value)" id="set_currency">
+                    <option value="TND">TND (Tunisian Dinar)</option>
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                </select>
+            </label>
+            <label><span data-i18n="vat_rate">VAT Rate</span>
+                <select onchange="updateSetting('vatRate', parseFloat(this.value))" id="set_vat">
+                    <option value="0.19">19% (Standard)</option>
+                    <option value="0.13">13%</option>
+                    <option value="0.07">7%</option>
+                    <option value="0">0% (Exempt / Auto-entrepreneur)</option>
+                </select>
+            </label>
+            <label><span data-i18n="stamp_duty">Stamp Duty (Timbre)</span>
+                <input type="number" step="0.1" id="set_stamp" onchange="updateSetting('stampDuty', parseFloat(this.value))">
+            </label>
+            <label><span class="tooltip" data-i18n="margin_mode">Profit Mode<span class="tooltiptext">Margin: Price = Cost / (1-Margin). Markup: Price = Cost * (1+Markup)</span></span>
+                <select onchange="updateSetting('marginMode', this.value)" id="set_marginMode">
+                    <option value="margin">Margin on Selling Price</option>
+                    <option value="markup">Markup on Cost</option>
+                </select>
+            </label>
+            <label><span data-i18n="round_price">Round Final Price</span>
+                <select onchange="updateSetting('roundPrice', this.value)" id="set_roundPrice">
+                    <option value="none">Exact</option>
+                    <option value="0.5">Nearest 0.5</option>
+                    <option value="1">Nearest 1.0</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="card">
+            <h2 data-i18n="landed_cost">Landed Cost Calculator (Import)</h2>
+            <p class="text-sm text-muted mb-4" data-i18n="landed_desc">Calculate true cost of imported filament in TND.</p>
+            <div class="grid-2">
+                <label>Price (FC) <input type="number" id="lc_price" value="20"></label>
+                <label>Shipping (FC) <input type="number" id="lc_ship" value="5"></label>
+                <label>Exchange Rate <input type="number" id="lc_rate" value="3.35"></label>
+                <label>Customs Duty % <input type="number" id="lc_customs" value="20"></label>
+                <label>VAT % (Import) <input type="number" id="lc_vat" value="19"></label>
+                <label>Bank Fees (TND) <input type="number" id="lc_fees" value="2.5"></label>
+            </div>
+            <button class="w-full mt-4" onclick="calcLandedCost()" data-i18n="calc_landed">Calculate Real Price</button>
+            <div id="lc_result" class="mt-4 text-center text-lg font-bold text-success hidden"></div>
+        </div>
+    </aside>
+
+    <!-- MIDDLE PANEL: MODULES -->
+    <main class="no-print">
+        <div class="card flex justify-between" style="margin-bottom: 24px; background: transparent; border: none; box-shadow: none; padding: 0;">
+            <h2 class="text-2xl" data-i18n="cost_modules">Cost Modules</h2>
+            <div class="flex">
+                <label style="flex-direction: row; align-items: center; gap: 8px; margin: 0;">
+                    <span data-i18n="batch_size">Batch Size:</span>
+                    <input type="number" id="batchSizeInp" min="1" value="1" onchange="updateBatchSize(this.value)" style="width: 80px; margin: 0;">
+                </label>
+                <button class="primary" onclick="addCustomModule()">+ <span data-i18n="add_custom">Custom Cost</span></button>
+            </div>
+        </div>
+        <div id="modulesContainer">
+            <!-- Dynamic Modules injected here -->
+        </div>
+    </main>
+
+    <!-- RIGHT PANEL: RESULTS -->
+    <aside class="flex-col">
+        <!-- Main Price Display -->
+        <div class="card text-center" style="border-top: 4px solid var(--primary);">
+            <p class="text-muted text-sm font-bold uppercase tracking-wider" data-i18n="price_incl_vat">Total Price (Incl. VAT)</p>
+            <h2 class="text-3xl text-primary mt-2" id="res_priceIncl">0.000 TND</h2>
+            
+            <hr class="border mt-4 mb-4">
+            
+            <p class="text-muted text-sm font-bold uppercase tracking-wider" data-i18n="price_excl_vat">Price (Excl. VAT)</p>
+            <h3 class="text-2xl mt-2" id="res_priceExcl">0.000 TND</h3>
+
+            <div class="grid-2 mt-4 text-left" style="background: var(--bg); padding: 12px; border-radius: 8px;">
+                <div>
+                    <p class="text-muted text-sm" data-i18n="total_cost">Total Cost</p>
+                    <p class="font-bold text-lg" id="res_cost">0.000</p>
+                </div>
+                <div>
+                    <p class="text-muted text-sm" data-i18n="total_profit">Profit</p>
+                    <p class="font-bold text-success text-lg" id="res_profit">0.000</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Margin & Target Price -->
+        <div class="card no-print">
+            <div class="flex justify-between align-center mb-4">
+                <h3 data-i18n="profit_margin">Profit Margin</h3>
+                <span id="currentMarginDisplay" class="font-bold text-primary">40%</span>
+            </div>
+            <input type="range" id="marginSlider" min="0" max="95" step="1" style="width: 100%; cursor: pointer;" oninput="updateMargin(this.value)">
+            
+            <div class="grid-2 mt-4">
+                <button onclick="updateMargin(25)">Competitive (25%)</button>
+                <button onclick="updateMargin(40)">Standard (40%)</button>
+                <button onclick="updateMargin(60)">Premium (60%)</button>
+                <button onclick="updateMargin(80)">Luxury (80%)</button>
+            </div>
+
+            <hr class="border mt-4 mb-4">
+            
+            <h3 class="text-sm font-bold text-muted uppercase tracking-wider" data-i18n="target_price_mode">Target Price Mode (Reverse Calc)</h3>
+            <label class="mt-2"><span data-i18n="desired_price">Desired Selling Price (Incl. VAT)</span>
+                <input type="number" id="targetPriceInp" placeholder="e.g. 150.000" onkeyup="calcTargetPrice(this.value)">
+            </label>
+            <div id="targetPriceRes" class="mt-2 text-sm"></div>
+        </div>
+
+        <!-- Breakdown & Chart -->
+        <div class="card">
+            <h3 data-i18n="breakdown" class="mb-4">Cost Breakdown</h3>
+            <canvas id="costChart"></canvas>
+            <div id="breakdownList" class="mt-4"></div>
+            
+            <div class="grid-2 mt-4 pt-4" style="border-top: 1px solid var(--border);">
+                <div>
+                    <p class="text-muted text-sm" data-i18n="cost_per_g">Cost per gram</p>
+                    <p class="font-bold text-sm" id="res_cpg">0.000</p>
+                </div>
+                <div>
+                    <p class="text-muted text-sm" data-i18n="cost_per_h">Cost per hour</p>
+                    <p class="font-bold text-sm" id="res_cph">0.000</p>
+                </div>
+            </div>
+        </div>
+        
+        <button class="primary w-full no-print" style="padding: 16px; font-size: 1.1rem;" onclick="window.print()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <span data-i18n="print_quote">Print / Save PDF Quote</span>
+        </button>
+    </aside>
+</div>
+
+<footer class="site-footer no-print">
+    © <span id="footerYear"></span> <strong>Ahmed Yassine Mehrez</strong> — <span data-i18n="owner_role">Owner</span>
+</footer>
+
+<script>
+    // --- DICTIONARY ---
+    const dict = {
+        fr: {
+            app_title: "3D Print Cost - Tunisie", owner_by: "Par", owner_role: "Propriétaire", export: "Exporter", import: "Importer", reset: "Réinitialiser",
+            settings: "Paramètres Globaux", currency: "Devise", vat_rate: "Taux de TVA", stamp_duty: "Timbre Fiscal",
+            margin_mode: "Calcul de Marge", round_price: "Arrondir le Prix", landed_cost: "Calculateur Coût de Revient (Import)",
+            landed_desc: "Calculez le coût réel du filament importé en TND.", calc_landed: "Calculer le Prix Réel",
+            cost_modules: "Modules de Coût", batch_size: "Quantité (Batch):", add_custom: "Ajouter Coût",
+            price_incl_vat: "Prix Total (TTC)", price_excl_vat: "Prix (HT)", total_cost: "Coût Total", total_profit: "Bénéfice",
+            profit_margin: "Marge Bénéficiaire", target_price_mode: "Mode Prix Cible (Calcul Inversé)",
+            desired_price: "Prix de vente désiré (TTC)", breakdown: "Répartition des Coûts", cost_per_g: "Coût par gramme",
+            cost_per_h: "Coût par heure", print_quote: "Imprimer / PDF (Devis Client)"
+        },
+        en: {
+            app_title: "3D Print Cost - Tunisia", owner_by: "By", owner_role: "Owner", export: "Export", import: "Import", reset: "Reset",
+            settings: "Global Settings", currency: "Currency", vat_rate: "VAT Rate", stamp_duty: "Stamp Duty",
+            margin_mode: "Profit Calculation", round_price: "Round Price", landed_cost: "Landed Cost Calculator (Import)",
+            landed_desc: "Calculate true cost of imported filament in TND.", calc_landed: "Calculate Real Price",
+            cost_modules: "Cost Modules", batch_size: "Batch Size:", add_custom: "Add Cost",
+            price_incl_vat: "Total Price (Incl. VAT)", price_excl_vat: "Price (Excl. VAT)", total_cost: "Total Cost", total_profit: "Profit",
+            profit_margin: "Profit Margin", target_price_mode: "Target Price Mode (Reverse Calc)",
+            desired_price: "Desired Selling Price (Incl. VAT)", breakdown: "Cost Breakdown", cost_per_g: "Cost per gram",
+            cost_per_h: "Cost per hour", print_quote: "Print / Save PDF Quote"
+        },
+        ar: {
+            app_title: "تسعير الطباعة ثلاثية الأبعاد - تونس", owner_by: "بواسطة", owner_role: "صاحب الموقع", export: "تصدير", import: "استيراد", reset: "إعادة تعيين",
+            settings: "الإعدادات العامة", currency: "العملة", vat_rate: "نسبة الأداء على القيمة المضافة", stamp_duty: "الطابع الجبائي",
+            margin_mode: "حساب الربح", round_price: "تقريب السعر", landed_cost: "حاسبة التكلفة الحقيقية (استيراد)",
+            landed_desc: "احسب التكلفة الحقيقية للمواد المستوردة بالدينار التونسي.", calc_landed: "احسب السعر الحقيقي",
+            cost_modules: "وحدات التكلفة", batch_size: "الكمية:", add_custom: "إضافة تكلفة",
+            price_incl_vat: "السعر الجملي (بما في ذلك الأداءات)", price_excl_vat: "السعر (خارج الأداءات)", total_cost: "التكلفة الجملية", total_profit: "الربح",
+            profit_margin: "هامش الربح", target_price_mode: "وضع السعر المستهدف (حساب عكسي)",
+            desired_price: "سعر البيع المطلوب", breakdown: "تفصيل التكاليف", cost_per_g: "التكلفة لكل غرام",
+            cost_per_h: "التكلفة لكل ساعة", print_quote: "طباعة / حفظ الفاتورة (PDF)"
+        }
+    };
+
+    // --- COLOR PALETTE FOR CHART ---
+    const colors = { material: '#3b82f6', machine: '#8b5cf6', labor: '#f59e0b', hardware: '#10b981', packaging: '#ec4899', risk: '#ef4444', overhead: '#64748b', delivery: '#0ea5e9', custom: '#f97316' };
+
+    // --- DEFAULT STATE ---
+    const generateId = () => Math.random().toString(36).substr(2, 9);
+    
+    const getDefaultModules = () => [
+        { id: generateId(), type: 'material', name: 'Matière / Material (PLA)', enabled: true, weight: 50, price: 60, waste: 1.1, formula: '(m.weight / 1000) * m.price * m.waste' },
+        { id: generateId(), type: 'machine', name: 'Machine Time', enabled: true, hours: 3, printerPrice: 1500, lifespan: 3, uptime: 0.6, power: 250, kwhPrice: 0.35, maint: 100, buffer: 1.3, formula: 'm.hours * ((m.printerPrice / (m.lifespan * 8760 * m.uptime)) + (m.maint / (8760 * m.uptime)) + ((m.power / 1000) * m.kwhPrice)) * m.buffer' },
+        { id: generateId(), type: 'labor', name: 'Main d\'oeuvre / Labor', enabled: true, setup: 10, post: 5, design: 0, rate: 15, formula: '(((m.setup + m.design) / bSize) + m.post) / 60 * m.rate' },
+        { id: generateId(), type: 'overhead', name: 'Frais Généraux / Overhead', enabled: true, monthlyOverhead: 150, monthlyHours: 200, formula: '(m.monthlyOverhead / m.monthlyHours) * h' },
+        { id: generateId(), type: 'risk', name: 'Risque d\'échec / Risk %', enabled: true, riskPct: 5, formula: 'baseCostForRisk * (m.riskPct / 100)' },
+        { id: generateId(), type: 'hardware', name: 'Accessoires / Hardware', enabled: false, items: [{name: 'Vis M3', qty: 4, price: 0.10}] },
+        { id: generateId(), type: 'packaging', name: 'Emballage / Packaging', enabled: false, items: [{name: 'Boîte', qty: 1, price: 1.50}] }
+    ];
+
+    let state = {
+        settings: { lang: 'fr', currency: 'TND', vatRate: 0.19, stampDuty: 1.000, marginMode: 'margin', roundPrice: 'none' },
+        quote: { batchSize: 1, marginPct: 40, modules: getDefaultModules() }
+    };
+
+    // --- STATE MANAGEMENT ---
+    function saveState() {
+        localStorage.setItem('3dprint_cost_state', JSON.stringify(state));
+    }
+    
+    function loadState() {
+        try {
+            const saved = localStorage.getItem('3dprint_cost_state');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...state, ...parsed };
+                // Ensure arrays exist
+                if(!state.quote.modules) state.quote.modules = getDefaultModules();
+            }
+        } catch(e) { console.error("Corrupted local storage", e); }
+    }
+
+    function exportSettings() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+        const anchor = document.createElement('a');
+        anchor.setAttribute("href", dataStr);
+        anchor.setAttribute("download", "3dprint_cost_config.json");
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    }
+
+    function importSettings(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            try {
+                state = JSON.parse(evt.target.result);
+                saveState();
+                init();
+            } catch(err) { alert("Invalid JSON file."); }
+        };
+        reader.readAsText(file);
+    }
+
+    function resetDefaults() {
+        if(confirm("Are you sure? This will delete all customized modules and settings.")) {
+            localStorage.removeItem('3dprint_cost_state');
+            location.reload();
+        }
+    }
+
+    // --- UPDATERS ---
+    function updateSetting(key, val) { state.settings[key] = val; saveState(); applySettingsUI(); render(); }
+    function updateBatchSize(val) { state.quote.batchSize = Math.max(1, parseInt(val)||1); saveState(); render(); }
+    function updateMargin(val) { state.quote.marginPct = parseFloat(val); saveState(); applySettingsUI(); render(); }
+    
+    function updateMod(id, field, val) {
+        const mod = state.quote.modules.find(m => m.id === id);
+        if(mod) {
+            // Convert to number if numeric field
+            mod[field] = (field === 'name' || field === 'method') ? val : parseFloat(val) || (field==='enabled'?val:0);
+            saveState(); render();
+        }
+    }
+    function updateListItem(modId, type, index, field, val) {
+        const mod = state.quote.modules.find(m => m.id === id);
+        if(mod) {
+            mod.items[index][field] = field === 'name' ? val : parseFloat(val)||0;
+            saveState(); render();
+        }
+    }
+    function deleteMod(id) {
+        state.quote.modules = state.quote.modules.filter(m => m.id !== id);
+        saveState(); render();
+    }
+    function resetMod(id) {
+        if(!confirm("Reset this module to default values and formula?")) return;
+        const modIndex = state.quote.modules.findIndex(m => m.id === id);
+        if(modIndex === -1) return;
+        const mod = state.quote.modules[modIndex];
+        const defaults = getDefaultModules().find(m => m.type === mod.type);
+        if(defaults) {
+            state.quote.modules[modIndex] = { ...defaults, id: mod.id, name: mod.name, enabled: mod.enabled };
+            saveState(); render();
+        }
+    }
+    function addCustomModule() {
+        state.quote.modules.push({ id: generateId(), type: 'custom', name: 'Custom Cost', enabled: true, amount: 10, method: 'per_unit' });
+        saveState(); render();
+    }
+
+    // --- I18N ---
+    function changeLang(lang) {
+        state.settings.lang = lang;
+        saveState();
+        applyLang();
+    }
+    function applyLang() {
+        const l = state.settings.lang;
+        document.documentElement.lang = l;
+        document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if(dict[l] && dict[l][key]) el.textContent = dict[l][key];
+        });
+        document.getElementById('langSelect').value = l;
+    }
+
+    function applySettingsUI() {
+        document.getElementById('set_currency').value = state.settings.currency;
+        document.getElementById('set_vat').value = state.settings.vatRate;
+        document.getElementById('set_stamp').value = state.settings.stampDuty;
+        document.getElementById('set_marginMode').value = state.settings.marginMode;
+        document.getElementById('set_roundPrice').value = state.settings.roundPrice;
+        document.getElementById('batchSizeInp').value = state.quote.batchSize;
+        document.getElementById('marginSlider').value = state.quote.marginPct;
+        document.getElementById('currentMarginDisplay').textContent = state.quote.marginPct + '%';
+    }
+
+    function formatMoney(amount) {
+        return amount.toFixed(3) + ' ' + state.settings.currency;
+    }
+
+    // --- DRAG AND DROP ---
+    let draggedId = null;
+    function dragStart(e, id) { draggedId = id; e.dataTransfer.effectAllowed = 'move'; e.target.style.opacity = '0.5'; }
+    function dragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+    function drop(e, targetId) {
+        e.preventDefault();
+        e.target.closest('.module-card').style.opacity = '1';
+        if(draggedId === targetId) return;
+        const mods = state.quote.modules;
+        const fromIdx = mods.findIndex(m => m.id === draggedId);
+        const toIdx = mods.findIndex(m => m.id === targetId);
+        const [moved] = mods.splice(fromIdx, 1);
+        mods.splice(toIdx, 0, moved);
+        saveState(); render();
+    }
+    function dragEnd(e) { e.target.style.opacity = '1'; draggedId = null; }
+
+    // --- UI RENDERING ---
+    function renderModules() {
+        const container = document.getElementById('modulesContainer');
+        container.innerHTML = '';
+        state.quote.modules.forEach(mod => {
+            if (mod.formula === undefined && ['material', 'machine', 'labor', 'overhead', 'risk'].includes(mod.type)) {
+                const def = getDefaultModules().find(d => d.type === mod.type);
+                if (def && def.formula) mod.formula = def.formula;
+            }
+
+            const card = document.createElement('div');
+            card.className = `card module-card ${!mod.enabled ? 'disabled' : ''}`;
+            card.draggable = true;
+            card.ondragstart = (e) => dragStart(e, mod.id);
+            card.ondragover = dragOver;
+            card.ondrop = (e) => drop(e, mod.id);
+            card.ondragend = dragEnd;
+
+            let html = `
+                <div class="card-header">
+                    <div class="flex">
+                        <span class="drag-handle" title="Drag to reorder">☰</span>
+                        <label class="switch">
+                            <input type="checkbox" ${mod.enabled ? 'checked' : ''} onchange="updateMod('${mod.id}', 'enabled', this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <input type="text" value="${mod.name}" onchange="updateMod('${mod.id}', 'name', this.value)" style="background:transparent; border:none; font-weight:bold; font-size:1.1rem; padding:0; width:auto; min-width:200px;">
+                    </div>
+                    <div class="flex" style="align-items: center;">
+                        ${mod.enabled && mod._calculatedCost !== undefined ? `<span class="font-bold text-primary mr-2" style="font-size: 1.1rem;">${formatMoney(mod._calculatedCost * state.quote.batchSize)}</span>` : ''}
+                        <button class="danger" onclick="deleteMod('${mod.id}')" title="Delete">✕</button>
+                    </div>
+                </div>
+                <div class="card-body">
+            `;
+
+            if(mod.type === 'material') {
+                html += `
+                    <div class="grid-3">
+                        <label>Weight (g) <input type="number" value="${mod.weight}" onchange="updateMod('${mod.id}', 'weight', this.value)"></label>
+                        <label>Price / kg <input type="number" value="${mod.price}" onchange="updateMod('${mod.id}', 'price', this.value)"></label>
+                        <label><span class="tooltip">Waste Factor<span class="tooltiptext">Multiplier for purges, supports (e.g. 1.10 = +10%)</span></span> <input type="number" step="0.01" value="${mod.waste}" onchange="updateMod('${mod.id}', 'waste', this.value)"></label>
+                    </div>`;
+            } 
+            else if(mod.type === 'machine') {
+                html += `
+                    <div class="grid-3">
+                        <label>Print Hours <input type="number" step="0.1" value="${mod.hours}" onchange="updateMod('${mod.id}', 'hours', this.value)"></label>
+                        <label>Printer Price <input type="number" value="${mod.printerPrice}" onchange="updateMod('${mod.id}', 'printerPrice', this.value)"></label>
+                        <label>Lifespan (Years) <input type="number" value="${mod.lifespan}" onchange="updateMod('${mod.id}', 'lifespan', this.value)"></label>
+                        <label><span class="tooltip">Uptime %<span class="tooltiptext">Time printer is active (0.6 = 60%)</span></span> <input type="number" step="0.01" value="${mod.uptime}" onchange="updateMod('${mod.id}', 'uptime', this.value)"></label>
+                        <label>Power (Watts) <input type="number" value="${mod.power}" onchange="updateMod('${mod.id}', 'power', this.value)"></label>
+                        <label>Price per kWh <input type="number" step="0.01" value="${mod.kwhPrice}" onchange="updateMod('${mod.id}', 'kwhPrice', this.value)"></label>
+                        <label>Annual Maint. <input type="number" value="${mod.maint}" onchange="updateMod('${mod.id}', 'maint', this.value)"></label>
+                        <label><span class="tooltip">Buffer Factor<span class="tooltiptext">Machine idle/wear buffer (e.g. 1.3)</span></span> <input type="number" step="0.01" value="${mod.buffer}" onchange="updateMod('${mod.id}', 'buffer', this.value)"></label>
+                    </div>
+                    ${mod.enabled && mod._costPerHour !== undefined ? `<p class="text-sm text-primary mt-2"><b>Machine Cost per hour:</b> ${formatMoney(mod._costPerHour)}/h (base) | ${formatMoney(mod._costPerHour * mod.buffer)}/h (with buffer)</p>` : ''}`;
+            }
+            else if(mod.type === 'labor') {
+                html += `
+                    <div class="grid-3">
+                        <label><span class="tooltip">Setup (min)<span class="tooltiptext">Slicing, bed prep (per batch)</span></span> <input type="number" value="${mod.setup}" onchange="updateMod('${mod.id}', 'setup', this.value)"></label>
+                        <label><span class="tooltip">Post-process (min)<span class="tooltiptext">Support removal, cleaning (per unit)</span></span> <input type="number" value="${mod.post}" onchange="updateMod('${mod.id}', 'post', this.value)"></label>
+                        <label><span class="tooltip">Design/CAD (min)<span class="tooltiptext">Modeling time (per batch)</span></span> <input type="number" value="${mod.design}" onchange="updateMod('${mod.id}', 'design', this.value)"></label>
+                        <label>Hourly Rate <input type="number" value="${mod.rate}" onchange="updateMod('${mod.id}', 'rate', this.value)"></label>
+                    </div>`;
+            }
+            else if(mod.type === 'overhead') {
+                html += `
+                    <div class="grid-2">
+                        <label>Monthly Overhead Cost <input type="number" value="${mod.monthlyOverhead}" onchange="updateMod('${mod.id}', 'monthlyOverhead', this.value)"></label>
+                        <label>Expected Print Hours / Month <input type="number" value="${mod.monthlyHours}" onchange="updateMod('${mod.id}', 'monthlyHours', this.value)"></label>
+                    </div>
+                    <p class="text-sm text-muted mt-2">Applies overhead fraction based on total print hours.</p>`;
+            }
+            else if(mod.type === 'risk') {
+                html += `
+                    <label>Risk / Reprint Factor (%) <input type="number" value="${mod.riskPct}" onchange="updateMod('${mod.id}', 'riskPct', this.value)"></label>
+                    <p class="text-sm text-muted mt-2">Adds % on top of Material + Machine + Labor + Hardware.</p>`;
+            }
+            else if(mod.type === 'hardware' || mod.type === 'packaging') {
+                let itemsHtml = mod.items.map((it, idx) => `
+                    <div class="flex mb-2">
+                        <input type="text" value="${it.name}" onchange="updateListItem('${mod.id}', '${mod.type}', ${idx}, 'name', this.value)" placeholder="Item name">
+                        <input type="number" value="${it.qty}" onchange="updateListItem('${mod.id}', '${mod.type}', ${idx}, 'qty', this.value)" placeholder="Qty" style="width:80px">
+                        <input type="number" step="0.01" value="${it.price}" onchange="updateListItem('${mod.id}', '${mod.type}', ${idx}, 'price', this.value)" placeholder="Price" style="width:100px">
+                    </div>
+                `).join('');
+                html += `<div>${itemsHtml}</div>`;
+                // To keep it fully vanilla and simple, item adding is omitted for brevity, user can use custom module instead if they need more lines.
+                html += `<p class="text-sm text-muted mt-2">Use 'Custom Cost' module to add more generic line items.</p>`;
+            }
+            else if(mod.type === 'custom') {
+                html += `
+                    <div class="grid-2">
+                        <label>Amount <input type="number" step="0.01" value="${mod.amount}" onchange="updateMod('${mod.id}', 'amount', this.value)"></label>
+                        <label>Applies <select onchange="updateMod('${mod.id}', 'method', this.value)">
+                            <option value="per_unit" ${mod.method==='per_unit'?'selected':''}>Per Unit</option>
+                            <option value="per_batch" ${mod.method==='per_batch'?'selected':''}>Per Batch (Amortized)</option>
+                            <option value="fixed" ${mod.method==='fixed'?'selected':''}>Fixed Total</option>
+                        </select></label>
+                    </div>`;
+            }
+
+            if (mod.formula !== undefined) {
+                html += `
+                    <div class="mt-4 pt-4 border-t" style="border-top: 1px solid var(--border);">
+                        <label class="text-xs text-muted mb-1">Calculation Formula (JavaScript)</label>
+                        <div class="flex">
+                            <input type="text" style="font-family: monospace; font-size: 0.85rem;" value="${mod.formula.replace(/"/g, '&quot;')}" onchange="updateMod('${mod.id}', 'formula', this.value)">
+                            <button class="danger" style="white-space: nowrap;" onclick="resetMod('${mod.id}')" title="Restore Default Values & Formula">⟲ Reset</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="mt-4 pt-4 border-t" style="border-top: 1px solid var(--border); text-align: right;">
+                        <button class="danger text-sm" onclick="resetMod('${mod.id}')">⟲ Reset Defaults</button>
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+            card.innerHTML = html;
+            container.appendChild(card);
+        });
+    }
+
+    // --- CALCULATIONS & MATH ---
+    function calculate() {
+        let totalCostPerUnit = 0;
+        let breakdown = [];
+        let baseCostForRisk = 0;
+        let totalWeight = 0;
+        let totalHours = 0;
+        const bSize = state.quote.batchSize;
+
+        // Pass 1: standard modules
+        state.quote.modules.forEach(m => {
+            if(!m.enabled) { m._calculatedCost = 0; return; }
+            let cost = 0;
+            let typeColor = colors[m.type] || colors.custom;
+
+            const machMod = state.quote.modules.find(x => x.type === 'machine' && x.enabled);
+            const h = machMod ? machMod.hours : 0;
+            
+            const evaluateCost = (formulaStr) => {
+                try {
+                    return new Function('m', 'bSize', 'h', 'baseCostForRisk', 'return ' + formulaStr)(m, bSize, h, baseCostForRisk) || 0;
+                } catch(e) {
+                    console.error("Formula error for", m.name, e);
+                    return 0;
+                }
+            };
+
+            switch(m.type) {
+                case 'material':
+                    cost = m.formula ? evaluateCost(m.formula) : ((m.weight / 1000) * m.price * m.waste);
+                    baseCostForRisk += cost;
+                    totalWeight += m.weight;
+                    break;
+                case 'machine':
+                    const dep = m.printerPrice / (m.lifespan * 8760 * m.uptime);
+                    const maint = m.maint / (8760 * m.uptime);
+                    const elec = (m.power / 1000) * m.kwhPrice;
+                    m._costPerHour = dep + maint + elec;
+                    cost = m.formula ? evaluateCost(m.formula) : (m.hours * m._costPerHour * m.buffer);
+                    baseCostForRisk += cost;
+                    totalHours += m.hours;
+                    break;
+                case 'labor':
+                    cost = m.formula ? evaluateCost(m.formula) : ((((m.setup || 0) + (m.design || 0)) / bSize + (m.post || 0)) / 60 * m.rate);
+                    baseCostForRisk += cost;
+                    break;
+                case 'overhead':
+                    cost = m.formula ? evaluateCost(m.formula) : ((m.monthlyOverhead / m.monthlyHours) * h);
+                    break;
+                case 'hardware':
+                case 'packaging':
+                    cost = m.items.reduce((s, it) => s + (it.qty * it.price), 0);
+                    baseCostForRisk += cost;
+                    break;
+                case 'custom':
+                    cost = m.method === 'per_unit' ? m.amount : (m.amount / bSize);
+                    baseCostForRisk += cost;
+                    break;
+            }
+
+            m._calculatedCost = cost;
+            if(m.type !== 'risk') {
+                totalCostPerUnit += cost;
+                breakdown.push({ name: m.name, cost, color: typeColor });
+            }
+        });
+
+        // Pass 2: Risk
+        const riskMod = state.quote.modules.find(m => m.type === 'risk' && m.enabled);
+        if(riskMod) {
+            let riskCost = 0;
+            if (riskMod.formula) {
+                try {
+                    riskCost = new Function('m', 'bSize', 'h', 'baseCostForRisk', 'return ' + riskMod.formula)(riskMod, bSize, 0, baseCostForRisk) || 0;
+                } catch(e) { riskCost = 0; }
+            } else {
+                riskCost = baseCostForRisk * (riskMod.riskPct / 100);
+            }
+            riskMod._calculatedCost = riskCost;
+            totalCostPerUnit += riskCost;
+            breakdown.push({ name: riskMod.name, cost: riskCost, color: colors.risk });
+        }
+
+        const totalCostBatch = totalCostPerUnit * bSize;
+
+        // Pricing
+        let priceExclUnit = 0;
+        const margin = state.quote.marginPct / 100;
+        
+        if (state.settings.marginMode === 'margin') {
+            // Protect against dividing by zero or negative
+            const safeMargin = Math.min(margin, 0.99);
+            priceExclUnit = totalCostPerUnit / (1 - safeMargin);
+        } else {
+            priceExclUnit = totalCostPerUnit * (1 + margin);
+        }
+
+        let priceInclUnit = priceExclUnit * (1 + state.settings.vatRate) + (state.settings.stampDuty / bSize);
+
+        // Rounding
+        if(state.settings.roundPrice === '0.5') {
+            priceInclUnit = Math.round(priceInclUnit * 2) / 2;
+            priceExclUnit = (priceInclUnit - (state.settings.stampDuty / bSize)) / (1 + state.settings.vatRate);
+        } else if(state.settings.roundPrice === '1') {
+            priceInclUnit = Math.round(priceInclUnit);
+            priceExclUnit = (priceInclUnit - (state.settings.stampDuty / bSize)) / (1 + state.settings.vatRate);
+        }
+
+        const priceInclBatch = priceInclUnit * bSize;
+        const priceExclBatch = priceExclUnit * bSize;
+        const profitBatch = priceExclBatch - totalCostBatch;
+
+        return { 
+            totalCostPerUnit, totalCostBatch, 
+            priceInclBatch, priceExclBatch, profitBatch, 
+            breakdown, totalWeight, totalHours 
+        };
+    }
+
+    function render() {
+        const res = calculate();
+        renderModules();
+
+        // Update Text
+        document.getElementById('res_priceIncl').textContent = formatMoney(res.priceInclBatch);
+        document.getElementById('res_priceExcl').textContent = formatMoney(res.priceExclBatch);
+        document.getElementById('res_cost').textContent = formatMoney(res.totalCostBatch);
+        document.getElementById('res_profit').textContent = formatMoney(res.profitBatch);
+        
+        document.getElementById('res_cpg').textContent = res.totalWeight > 0 ? formatMoney(res.totalCostPerUnit / res.totalWeight) + ' /g' : '-';
+        document.getElementById('res_cph').textContent = res.totalHours > 0 ? formatMoney(res.totalCostPerUnit / res.totalHours) + ' /h' : '-';
+
+        // Render Breakdown List
+        const blist = document.getElementById('breakdownList');
+        blist.innerHTML = res.breakdown.map(b => `
+            <div class="breakdown-item">
+                <div><span class="color-dot" style="background:${b.color}"></span>${b.name}</div>
+                <div class="font-bold">${formatMoney(b.cost * state.quote.batchSize)}</div>
+            </div>
+        `).join('');
+
+        drawChart(res.breakdown);
+        calcTargetPrice(document.getElementById('targetPriceInp').value);
+    }
+
+    // --- CHART DRAWING (Canvas) ---
+    function drawChart(breakdown) {
+        const canvas = document.getElementById('costChart');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+        const height = canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+        ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+        
+        const cx = canvas.offsetWidth / 2;
+        const cy = canvas.offsetHeight / 2;
+        const radius = Math.min(cx, cy) - 10;
+        
+        ctx.clearRect(0, 0, width, height);
+        
+        const total = breakdown.reduce((s, i) => s + i.cost, 0);
+        if(total === 0) return;
+
+        let currentAngle = -0.5 * Math.PI;
+        
+        breakdown.forEach(item => {
+            const sliceAngle = (item.cost / total) * 2 * Math.PI;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+            ctx.closePath();
+            ctx.fillStyle = item.color;
+            ctx.fill();
+            
+            // Gap line
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#18181b';
+            ctx.stroke();
+            
+            currentAngle += sliceAngle;
+        });
+
+        // Donut hole
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.6, 0, 2 * Math.PI);
+        ctx.fillStyle = '#18181b';
+        ctx.fill();
+    }
+
+    // --- UTILITIES ---
+    function calcTargetPrice(val) {
+        const targetIncl = parseFloat(val);
+        const resEl = document.getElementById('targetPriceRes');
+        if(!targetIncl || targetIncl <= 0) { resEl.innerHTML = ''; return; }
+        
+        const bSize = state.quote.batchSize;
+        const totalCost = calculate().totalCostBatch;
+        
+        const targetExcl = (targetIncl - state.settings.stampDuty) / (1 + state.settings.vatRate);
+        const profit = targetExcl - totalCost;
+        const marginPct = (profit / targetExcl) * 100;
+        const markupPct = (profit / totalCost) * 100;
+        
+        let html = `Calculated Excl. VAT: <b>${formatMoney(targetExcl)}</b><br>`;
+        html += `Calculated Profit: <b class="text-success">${formatMoney(profit)}</b><br>`;
+        if(profit < 0) html = `<span class="text-danger">Target price is below cost (Loss: ${formatMoney(Math.abs(profit))})!</span>`;
+        else {
+            html += `Implied Margin: <b>${marginPct.toFixed(1)}%</b> | Implied Markup: <b>${markupPct.toFixed(1)}%</b>`;
+        }
+        resEl.innerHTML = html;
+    }
+
+    function calcLandedCost() {
+        const price = parseFloat(document.getElementById('lc_price').value)||0;
+        const ship = parseFloat(document.getElementById('lc_ship').value)||0;
+        const rate = parseFloat(document.getElementById('lc_rate').value)||0;
+        const customs = parseFloat(document.getElementById('lc_customs').value)||0;
+        const vat = parseFloat(document.getElementById('lc_vat').value)||0;
+        const fees = parseFloat(document.getElementById('lc_fees').value)||0;
+
+        const valTND = (price + ship) * rate;
+        const withCustoms = valTND * (1 + (customs/100));
+        const withVAT = withCustoms * (1 + (vat/100));
+        const finalCost = withVAT + fees;
+
+        const resEl = document.getElementById('lc_result');
+        resEl.textContent = `Landed Cost: ${finalCost.toFixed(3)} TND / kg`;
+        resEl.classList.remove('hidden');
+    }
+
+    // --- INIT ---
+    function init() {
+        loadState();
+        document.getElementById('footerYear').textContent = new Date().getFullYear();
+        applyLang();
+        applySettingsUI();
+        render();
+        // Recalculate chart on window resize
+        window.addEventListener('resize', () => drawChart(calculate().breakdown));
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
