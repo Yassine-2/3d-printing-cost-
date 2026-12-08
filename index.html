@@ -203,6 +203,8 @@
         .breakdown-item:last-child { border-bottom: none; }
         .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
 
+        .stats-box { background: var(--bg); padding: 12px; border-radius: 8px; }
+
         /* Chart Canvas */
         #costChart { width: 100%; max-width: 250px; height: 250px; margin: 0 auto; display: block; filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); }
 
@@ -227,7 +229,8 @@
             .card { border: none; box-shadow: none; padding: 0; margin: 0; background: transparent; }
             .app-container { display: block; max-width: 100%; padding: 0; }
             .text-primary, .text-success, .text-muted { color: black !important; }
-            #costChart { max-width: 300px; }
+            #costChart { width: 250px; height: 250px; max-width: 250px; filter: none; }
+            .stats-box { background: transparent; border: 1px solid #ccc; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
     </style>
@@ -350,7 +353,7 @@
             <p class="text-muted text-sm font-bold uppercase tracking-wider" data-i18n="price_excl_vat">Price (Excl. VAT)</p>
             <h3 class="text-2xl mt-2" id="res_priceExcl">0.000 TND</h3>
 
-            <div class="grid-2 mt-4 text-left" style="background: var(--bg); padding: 12px; border-radius: 8px;">
+            <div class="grid-2 mt-4 text-left stats-box">
                 <div>
                     <p class="text-muted text-sm" data-i18n="total_cost">Total Cost</p>
                     <p class="font-bold text-lg" id="res_cost">0.000</p>
@@ -915,19 +918,23 @@
             ctx.fillStyle = item.color;
             ctx.fill();
             
-            // Gap line
+            // Transparent gap line (works on dark screen and white print)
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
             ctx.lineWidth = 2;
-            ctx.strokeStyle = '#18181b';
             ctx.stroke();
+            ctx.restore();
             
             currentAngle += sliceAngle;
         });
 
-        // Donut hole
+        // Donut hole (transparent)
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
         ctx.beginPath();
         ctx.arc(cx, cy, radius * 0.6, 0, 2 * Math.PI);
-        ctx.fillStyle = '#18181b';
         ctx.fill();
+        ctx.restore();
     }
 
     // --- UTILITIES ---
